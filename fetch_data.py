@@ -19,6 +19,8 @@ RENAME = {}                       # ugly column name -> short column name
 KEEP = ["id", "name", "html_url", "description", "fork", "topics", "owner_id"]                         # the columns you want, e.g. ["country", "continent", "cases"]
 MUST_HAVE = ["id", "name", "html_url", "description", "fork", "topics", "owner_id"]                    # drop any row that is empty in these columns
 
+
+#the location wwhere the file should be saved
 RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
 
 # ---- The functions ----------------------------------------------------------
@@ -47,12 +49,17 @@ def tidy_data(df):
     # Extra cleaning for your own data can go here (the earthquake example in Step 5 shows two lines).
     df = df[KEEP]
     df = df.dropna(subset=MUST_HAVE)
+
+    
+    df = df.drop_duplicates(subset=["id"])#this line ensures that repo which are repeated are removed
+
+
     return df
 
 
 def save_data(df, path):
     """Save the table as a CSV file."""
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(exist_ok=True)#if its true it wont but if not it will create a folder to where it can be saved
     df.to_csv(path, index=False)
     print(f"Saved {len(df)} rows to {path}")
 
@@ -62,5 +69,5 @@ if __name__ == "__main__":
     if data is not None:
         table = make_table(data, RECORDS_KEY)
         table = tidy_data(table)
-        print(table.head())
+        print(table.head()) #only the head is displayed
         save_data(table, RAW_FILE)

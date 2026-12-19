@@ -20,12 +20,15 @@ def load_csv(conn, csv_path):
 def get_columns(conn):
     """The column names of the records table."""
     cur = conn.cursor()
+    #we only want columns that come with result
     cur.execute(f"SELECT * FROM {TABLE} LIMIT 0")
+    #this hold entry per column
     return [column[0] for column in cur.description]
 
 
 def get_all_records(conn):
     """Every row, as a table, with a row_id column at the front."""
+    #row id is hidden in sqlite... SELECT* would skip it
     return pd.read_sql(f"SELECT rowid AS row_id, * FROM {TABLE}", conn)
 
 
@@ -52,6 +55,9 @@ def add_record(conn, values):
     """INSERT one row. 'values' is a dictionary {column: value}."""
     for column in values:
         _check_column(conn, column)
+
+    #build "naem, id" for the columns and  ?, ? for the values
+    #so the query always has the right number of placeholder
     names = ", ".join(values)
     marks = ", ".join("?" for _ in values)
     cur = conn.cursor()
@@ -63,6 +69,7 @@ def update_record(conn, row_id, column, value):
     """UPDATE one value in one row. Returns how many rows changed (0 if the row_id does not exist)."""
     _check_column(conn, column)
     cur = conn.cursor()
+    #after colunm name checked, value go in the palceholder for updates
     cur.execute(f"UPDATE {TABLE} SET {column} = ? WHERE rowid = ?", (value, row_id))
     conn.commit()
     return cur.rowcount

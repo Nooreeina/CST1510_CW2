@@ -8,6 +8,7 @@ register_user and login_user keep the same shape: they return (True or False, me
 import sqlite3
 
 import bcrypt
+import re
 
 # ---- passwords (Week 9) -----------------------------------------------------
 
@@ -73,12 +74,26 @@ def register_user(conn, username, password):
         return False, "Username cannot be empty."
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
+
+
+
+    #contains at least one letter
+    if not re.search(r"[a-zA-Z]", password):
+        return False, "Password must contain at least one letter."
+
+    #contains at least one number
+    if not re.search(r"[0-9]", password):
+        return False, "Password must contain at least one number."
+
+    #contains at least one symbol
+    if not re.search(r"[^a-zA-Z0-9\s]", password):
+        return False, "Password must contain at least one symbol."
+
     try:
         add_user(conn, username, generate_hash(password))
-    except sqlite3.IntegrityError:          # the UNIQUE rule on username
+    except sqlite3.IntegrityError:        # the UNIQUE rule on username
         return False, "That username is already taken."
     return True, "Registered. You can log in now."
-
 
 def login_user(conn, username, password):
     """Check a username and password. Returns (True or False, a message)."""
@@ -86,6 +101,60 @@ def login_user(conn, username, password):
     if user is not None and is_valid_hash(password, user[2]):
         return True, "Welcome back!"
     return False, "Wrong username or password."      # same message for both problems
+
+    
+def change_password(conn, username, old_password, new_password):
+    """Change password for user"""
+
+    #checking the password
+    ok, message = login_user(conn, username, old_password)
+
+    if not ok:
+        return False, "Current password is incorrect."
+
+    #new password should be 8 chara
+    if len(new_password) < 8:
+        return False, "Password must be at least 8 characters."
+
+    #contains at least one letter
+    if not re.search(r"[a-zA-Z]", new_password):
+        return False, "Password must contain at least one letter."
+
+    #contains at least one number
+    if not re.search(r"[0-9]", new_password):
+        return False, "Password must contain at least one number."
+
+    #contains at least one symbol
+    if not re.search(r"[^a-zA-Z0-9\s]", new_password):
+        return False, "Password must contain at least one symbol."
+
+    #password is too long for bcrypt
+    if len(new_password.encode("utf-8")) > 72:
+        return False, "Password is too long."
+
+    if new_password == old_password:
+        return False, "New password must be different from the current password."
+
+    #get existing info of the user
+    user = get_user(conn, username.strip())
+
+    if user is None:
+        return False, "Unable to change password."
+
+    #hash new password
+    new_hash = generate_hash(new_password)
+
+    #update password in database
+    conn.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (new_hash, user[0])
+    )
+
+    #save the changes
+    conn.commit()
+
+    return True, "Password changed successfully."
+
 
 
 def migrate_users_file(conn, path):

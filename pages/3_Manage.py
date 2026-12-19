@@ -20,14 +20,19 @@ if df.empty:
     st.info("The database is empty. Run `python load_data.py` in the terminal first.")
     st.stop()
 
+
+#column names from database
 columns = get_columns(conn)
 is_number = {c: pd.api.types.is_numeric_dtype(df[c]) for c in columns}
 
 add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
 
 with add_tab:
+    #a form is wait until the button is pressed.. so the page doesnt run again
     with st.form("add_form"):
         values = {}
+
+        #a number of box for the coluns and a text box for the rest
         for column in columns:
             if is_number[column]:
                 values[column] = st.number_input(column, value=0.0)
@@ -38,6 +43,8 @@ with add_tab:
             st.success("Row added.")
 
 with edit_tab:
+
+    #row id disply
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
     column = st.selectbox("Column to change", columns, key="edit_col")
     if is_number[column]:
@@ -45,6 +52,8 @@ with edit_tab:
     else:
         new_value = st.text_input("New value", key="edit_text")
     if st.button("Save change"):
+
+        #is there a row?
         if update_record(conn, int(row_id), column, new_value):
             st.success("Updated.")
         else:

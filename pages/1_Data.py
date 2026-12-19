@@ -20,18 +20,85 @@ except Exception:          # the records table does not exist yet
     st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
     st.stop()
 
-# search
-left, right = st.columns([1, 2])
-search_column = left.selectbox("Search in column", get_columns(conn))
-search_text = right.text_input("Contains")
-if search_text:
-    df = search_records(conn, search_column, search_text)
 
-# sort
-sort_column = st.selectbox("Sort by", df.columns)
-largest_first = st.checkbox("Largest first", value=True)
-df = df.sort_values(sort_column, ascending=not largest_first)
+#search repo name
+st.subheader("Search Repositories")#heading
 
+search_name = st.text_input(
+    "Search by repository name",
+    placeholder="Enter a repository name..."
+)
+
+#filter teh record with user entered
+if search_name.strip():
+
+    df = df[
+        df["name"].astype(str).str.contains(           #search the repo name
+            search_name.strip(),
+            na=False,
+            regex=False
+        )
+    ]
+
+#no match fr repo name
+if df.empty:
+    st.warning("No repositories found matching your search.")#when repo name isnt available
+
+
+
+#display number of records
 st.caption(f"Showing {len(df)} of {count_records(conn)} rows")
-st.dataframe(df, hide_index=True)
+
+
+
+#display data
+st.dataframe(
+    df,
+    hide_index=True,
+    width="stretch",
+    height=550,
+    column_config={
+        "row_id": st.column_config.NumberColumn(
+            "Row",
+            width="small"
+        ),
+
+        "id": st.column_config.NumberColumn(
+            "Repository ID",
+            width="medium"
+        ),
+
+        "name": st.column_config.TextColumn(
+            "Repository Name",
+            width="medium"
+        ),
+
+        "html_url": st.column_config.LinkColumn(
+            "GitHub Link",
+            width="medium",
+            display_text="Open Repository"
+        ),
+
+        "description": st.column_config.TextColumn(
+            "Description",
+            width="large"
+        ),
+
+        "fork": st.column_config.NumberColumn(
+            "Fork",
+            width="small"
+        ),
+
+        "topics": st.column_config.TextColumn(
+            "Topics",
+            width="medium"
+        ),
+
+        "owner_id": st.column_config.NumberColumn(
+            "Owner ID",
+            width="medium"
+        )
+    }
+)
+
 conn.close()
